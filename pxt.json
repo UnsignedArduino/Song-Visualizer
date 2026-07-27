@@ -19,7 +19,7 @@
         "branch": "master",
         "tag": "v4.1.4",
         "commits": "https://github.com/microsoft/pxt-arcade/commits/f6a139b3f974ed613ced6df7421f321e09bfe985",
-        "target": "4.1.4",
+        "target": "4.1.6",
         "pxt": "12.3.10",
         "targetId": "arcade"
     },
