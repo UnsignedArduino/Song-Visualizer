@@ -271,7 +271,7 @@ namespace SongVisualizer {
             this.trackInstrumentMap = [];
             this.allowedInstrumentColors = [9];
             // Track helpers
-            for (let i = 0; i < this.songObj.tracks.length; i++) {
+            for (let i = 0; i < this.songObj.tracks.length; i ++) {
                 this._lastTrackPos.push(0);
                 this._noteCountsOnTracks.push(0);
             }
@@ -293,7 +293,7 @@ namespace SongVisualizer {
                     height: 0,
                     color: 0,
                     highlight: false,
-                    trackIdx: 0,
+                    trackIdx: 0, 
                     note: 0,
                     active: false
                 })
@@ -373,7 +373,7 @@ namespace SongVisualizer {
             this.prepareDrumTracks();
             stats.noteRenderablePoolSize = this._notesToRender.length;
             const notes = this._notesToRender.slice(0, this._renderNoteIdx);
-            notes.sort((a, b) => {
+            notes.sort((a, b) => { 
                 // Sort by note height first, if they are the same, use track index to tie break
                 // "Symphonic depth priority"
                 return (b.height - a.height) || (a.trackIdx - b.trackIdx);
@@ -395,12 +395,12 @@ namespace SongVisualizer {
                 // activate notes on the keyboard here
                 if (n.active) {
                     if (this.keyStates[n.note] == -1) {
-                        stats.notesVisibleOnKeyboard++;
+                        stats.notesVisibleOnKeyboard ++;
                     }
                     this.keyStates[n.note] = n.trackIdx;
                     this.keyHighlight[n.note] = n.highlight;
-                    stats.notesOnKeyboard++;
-                    this._noteCountsOnTracks[n.trackIdx]++;
+                    stats.notesOnKeyboard ++;
+                    this._noteCountsOnTracks[n.trackIdx] ++;
                 }
             }
 
@@ -597,11 +597,11 @@ namespace SongVisualizer {
             for (let i = 0; i < 128; i++) {
                 const img = this.isWhiteKey(i) ? this._whiteKeyImage : this._blackKeyImage;
                 let x = this._keyLefts[i];
-                if (this.isBlackKey(i)) { x--; }
+                if (this.isBlackKey(i)) { x --; }
                 const y = this.keyTop;
                 if (this.keyHighlight[i]) {
                     let w = img.width + 1;
-                    if (this.isBlackKey(i)) { w++; }
+                    if (this.isBlackKey(i)) { w ++; }
                     const h = img.height + 1;
                     this.canvas.drawRect(x, y, w, h, 5);
                 }
@@ -698,7 +698,7 @@ namespace SongVisualizer {
 
         public updateInstrumentMenu() {
             const trackCount = this.songObj.tracks.length;
-            for (let i = 0; i < trackCount; i++) {
+            for (let i = 0; i < trackCount; i ++) {
                 const noteCount = this._noteCountsOnTracks[i];
                 const active = noteCount > 0;
 
@@ -772,7 +772,7 @@ namespace SongVisualizer {
 
         public centerYLine = scene.screenHeight() / 2;
 
-        public currentLyricColor = 3;
+        public currentLyricColor = 5;
         public pastLyricColor = 1;
         public futureLyricColor = 11;
 
@@ -784,8 +784,11 @@ namespace SongVisualizer {
 
         protected _lyricIndexToLyricLine: number[] = [];
 
-        public constructor(public lastTick: number = 0) {
+        protected _lyricProgressSprite: Sprite;
 
+        public constructor(public lastTick: number = 0) {
+            this._lyricProgressSprite = sprites.create(image.create(scene.screenWidth(), 1), SpriteKind.Player);
+            this._lyricProgressSprite.z = 1;
         }
 
         public get lyricTicks(): number[] {
@@ -804,7 +807,7 @@ namespace SongVisualizer {
 
         protected _recomputeLyricSyllables() {
             this._lyricSyllables = [];
-            for (let i = 0; i < this.lyricTicks.length; i++) {
+            for (let i = 0; i < this.lyricTicks.length; i ++) {
                 const thisText = this.lyricTexts[i];
                 const nextText = i < this.lyricTicks.length - 1 ? this.lyricTexts[i + 1] : "";
                 const thisTextNoSpace = thisText.replaceAll(" ", "");
@@ -840,7 +843,7 @@ namespace SongVisualizer {
         public set bounds(newBounds: LyricVisualizerBounds) {
             let recompute = false;
             // lines only depend on left/right bounds
-            if (this._bounds.left != newBounds.left ||
+            if (this._bounds.left != newBounds.left || 
                 this._bounds.right != newBounds.right) {
                 recompute = true;
             }
@@ -867,7 +870,7 @@ namespace SongVisualizer {
             let currentLine: LyricLine = { syllables: [], height: 0, relY: 0 };
             let currentLineWidth = 0;
             // First part, wrap syllables into lines
-            for (let i = 0; i < this._lyricSyllables.length; i++) {
+            for (let i = 0; i < this._lyricSyllables.length; i ++) {
                 const prevSyllable: LyricSyllable = i > 0 ? this._lyricSyllables[i - 1] : {
                     text: "",
                     tick: -1,
@@ -986,6 +989,15 @@ namespace SongVisualizer {
         public invisible = false;
 
         public update() {
+            for (const key of Object.keys(this.syllableSprites)) {
+                this.syllableSprites[key].setFlag(SpriteFlag.Invisible, this.invisible);
+            }
+            this._lyricProgressSprite.setFlag(SpriteFlag.Invisible, true);
+            if (this.invisible) {
+                return;
+            }
+
+
             const lyricIndex = this.getLyricIndexAtTick(this.currentTick);
             const lineIndex = lyricIndex != -1 ? this.getLyricLineIndexFromLyricIndex(lyricIndex) : -1;
             const scrollRelY = this.getScrollRelY(lineIndex, this.currentTick);
@@ -1012,6 +1024,25 @@ namespace SongVisualizer {
 
             const wantedKeys: { [key: string]: boolean } = {};
 
+            if (lyricIndex == -1) {
+                let nextTick = this.lastTick;
+                if (this._lyricLines.length > 0 && this._lyricLines[0].syllables.length > 0) {
+                    nextTick = this._lyricLines[0].syllables[0].tick;
+                }
+                const progressThroughCurrentSyllable = this.currentTick / nextTick;
+                this._lyricProgressSprite.left = this.bounds.left;
+                const t = "-----";
+                const tW = this.getTextWidth(t);
+                const tH = this.getTextHeight(t);
+                this._lyricProgressSprite.top = this.centerYLine;
+                this._lyricProgressSprite.image.fill(0);
+                // Calculate progress sprite width without the ending space
+                const w = Math.round(progressThroughCurrentSyllable * tW);
+                this._lyricProgressSprite.image.drawRect(0, 0, tW, 1, this.futureLyricColor);
+                this._lyricProgressSprite.image.drawRect(0, 0, w, 1, this.pastLyricColor);
+                this._lyricProgressSprite.setFlag(SpriteFlag.Invisible, false);
+            }
+
             for (let li = firstVisible; li <= lastVisible; li++) {
                 const line = this._lyricLines[li];
                 const y = this.yForLine(line, scrollRelY);
@@ -1028,6 +1059,10 @@ namespace SongVisualizer {
                         this.syllableSprites[key] = sprite;
                     }
 
+                    sprite.left = currentLeft;
+                    sprite.y = y;
+                    currentLeft = sprite.right;
+
                     let color: number;
                     if (li == lineIndex) {
                         let nextTick = this.lastTick;
@@ -1036,17 +1071,27 @@ namespace SongVisualizer {
                         } else if (li < this._lyricLines.length - 1 && this._lyricLines[li + 1].syllables.length > 0) {
                             nextTick = this._lyricLines[li + 1].syllables[0].tick;
                         }
-                        color = (syllable.tick <= this.currentTick && this.currentTick < nextTick)
-                            ? this.currentLyricColor
+                        const isCurrentSyllable = (syllable.tick <= this.currentTick && this.currentTick < nextTick);
+                        color = isCurrentSyllable ? this.currentLyricColor
                             : (syllable.tick > this.currentTick ? this.futureLyricColor : this.pastLyricColor);
+                        
+                        if (isCurrentSyllable) {
+                            const progressThroughCurrentSyllable = (this.currentTick - syllable.tick) / (nextTick - syllable.tick);
+                            this._lyricProgressSprite.left = sprite.left;
+                            this._lyricProgressSprite.top = sprite.bottom + 1;
+                            this._lyricProgressSprite.image.fill(0);
+                            // Calculate progress sprite width without the ending space
+                            const t = sprite.text[sprite.text.length - 1] == " " ? sprite.text.substr(0, sprite.text.length - 1) : sprite.text;
+                            const maxW = this.getTextWidth(t);
+                            const w = Math.round(progressThroughCurrentSyllable * maxW);
+                            this._lyricProgressSprite.image.drawRect(0, 0, maxW, 1, this.futureLyricColor);
+                            this._lyricProgressSprite.image.drawRect(0, 0, w, 1, this.currentLyricColor);
+                            this._lyricProgressSprite.setFlag(SpriteFlag.Invisible, false);
+                        }
                     } else {
                         color = li < lineIndex ? this.pastLyricColor : this.futureLyricColor;
                     }
                     fancyText.setColor(sprite, color);
-
-                    sprite.left = currentLeft;
-                    sprite.y = y;
-                    currentLeft = sprite.right;
                 }
             }
 
@@ -1054,8 +1099,6 @@ namespace SongVisualizer {
                 if (!wantedKeys[key]) {
                     this.syllableSprites[key].destroy();
                     delete this.syllableSprites[key];
-                } else {
-                    this.syllableSprites[key].setFlag(SpriteFlag.Invisible, this.invisible);
                 }
             }
         }
@@ -1117,7 +1160,10 @@ let showLyrics = false;
 
 controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
     showSomething = (showSomething + 1) % 3;
+    updateShowing();
+});
 
+function updateShowing() {
     if (showSomething == 1 && !visualizer.instrumentMenuOpen) {
         visualizer.openInstrumentMenu();
     } else if (showSomething != 1 && visualizer.instrumentMenuOpen) {
@@ -1125,7 +1171,7 @@ controller.B.onEvent(ControllerButtonEvent.Pressed, () => {
     }
 
     showLyrics = showSomething == 2;
-});
+}
 
 function formatTime(totalSecs: number): string {
     const min = Math.floor(totalSecs / 60);
@@ -1162,9 +1208,9 @@ game.onUpdate(() => {
     playbackProgressSprite.right = scene.screenWidth() - 2;
     // Show debug info
     fancyText.setText(
-        renderStatsSprite,
+        renderStatsSprite, 
         `T: ${visualizer.currentTick} / ${visualizer.maxTick}\n` +
-        `S: ${renderStats.notesOnScreen} (${renderStats.noteRenderablePoolSize})\n` +
+        `S: ${renderStats.notesOnScreen} (${renderStats.noteRenderablePoolSize})\n` + 
         `K: ${renderStats.notesVisibleOnKeyboard} (${renderStats.notesOnKeyboard})`
     );
     renderStatsSprite.bottom = 210;
