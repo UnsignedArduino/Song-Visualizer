@@ -789,10 +789,18 @@ namespace SongVisualizer {
         protected _lyricIndexToLyricLine: number[] = [];
 
         protected _lyricProgressSprite: Sprite;
+        // Underlines the syllables coming up in the next lookaheadTicks
+        protected _lyricLookaheadSprite: Sprite;
+
+        // How far ahead to underline upcoming syllables (48 ticks is a second)
+        public lookaheadTicks = 96;
+        public lookaheadColor = 11;
 
         public constructor(public lastTick: number = 0) {
             this._lyricProgressSprite = sprites.create(image.create(scene.screenWidth(), 1), SpriteKind.Player);
             this._lyricProgressSprite.z = 1;
+            this._lyricLookaheadSprite = sprites.create(image.create(1, 1), SpriteKind.Player);
+            this._lyricLookaheadSprite.z = 1;
         }
 
         public get lyricTicks(): number[] {
@@ -1023,9 +1031,23 @@ namespace SongVisualizer {
                 this.syllableSprites[key].setFlag(SpriteFlag.Invisible, this.invisible);
             }
             this._lyricProgressSprite.setFlag(SpriteFlag.Invisible, true);
+            this._lyricLookaheadSprite.setFlag(SpriteFlag.Invisible, this.invisible || this.lookaheadTicks <= 0);
             if (this.invisible) {
                 return;
             }
+
+            // The lookahead underlines are drawn on an image covering the bounds (plus
+            // room for the underline of the bottom line)
+            const lookaheadImageWidth = Math.max(1, this.bounds.right - this.bounds.left);
+            const lookaheadImageHeight = Math.max(1, this.bounds.bottom - this.bounds.top + 3);
+            if (this._lyricLookaheadSprite.image.width != lookaheadImageWidth ||
+                this._lyricLookaheadSprite.image.height != lookaheadImageHeight) {
+                this._lyricLookaheadSprite.setImage(image.create(lookaheadImageWidth, lookaheadImageHeight));
+            }
+            this._lyricLookaheadSprite.image.fill(0);
+            this._lyricLookaheadSprite.left = this.bounds.left;
+            this._lyricLookaheadSprite.top = this.bounds.top;
+            const lookaheadEnd = this.currentTick + this.lookaheadTicks;
 
 
             const lyricIndex = this.getLyricIndexAtTick(this.currentTick);
@@ -1122,6 +1144,26 @@ namespace SongVisualizer {
                         color = li < lineIndex ? this.pastLyricColor : this.futureLyricColor;
                     }
                     fancyText.setColor(sprite, color);
+
+                    // Underline syllables starting in the next lookaheadTicks, each as far
+                    // as the part of its time (until the next syllable) inside that window,
+                    // so the underlines sweep ahead with the song. They stop 1px short so
+                    // syllables within a word show apart.
+                    if (syllable.tick > this.currentTick && syllable.tick < lookaheadEnd) {
+                        const next = syllable.sourceIndex + 1;
+                        const endTick = next < this._lyricSyllables.length ? this._lyricSyllables[next].tick : this.lastTick;
+                        const inWindow = endTick > syllable.tick
+                            ? Math.min(1, (lookaheadEnd - syllable.tick) / (endTick - syllable.tick))
+                            : 1;
+                        const t = sprite.text[sprite.text.length - 1] == " " ? sprite.text.substr(0, sprite.text.length - 1) : sprite.text;
+                        const w = Math.round(inWindow * (this.getTextWidth(t) - 1));
+                        if (w > 0) {
+                            this._lyricLookaheadSprite.image.fillRect(
+                                sprite.left - this.bounds.left, sprite.bottom + 1 - this.bounds.top,
+                                w, 1, this.lookaheadColor
+                            );
+                        }
+                    }
                 }
             }
 
@@ -1297,14 +1339,16 @@ game.onUpdate(() => {
         const voiceVisualizer = lyricVisualizers[voice];
         voiceVisualizer.currentTick = visualizer.currentTick;
         let top = Math.floor(lyricsTop + voice * lyricPanelHeight);
-        const bottom = Math.floor(lyricsTop + (voice + 1) * lyricPanelHeight);
+        let bottom = Math.floor(lyricsTop + (voice + 1) * lyricPanelHeight);
         if (lyricVisualizers.length > 1) {
-            // Name the voice at the top of its panel, with its lyrics below
+            // Name the voice at the top of its panel, with its lyrics below, ending a
+            // pixel early so underlines of the bottom line stay off the separator
             const nameSprite = lyricVoiceNameSprites[voice];
             nameSprite.left = 4;
             nameSprite.top = top + 1;
             nameSprite.setFlag(SpriteFlag.Invisible, !showLyrics);
-            top = nameSprite.bottom + 1;
+            top = nameSprite.bottom;
+            bottom -= 1;
         }
         voiceVisualizer.bounds = {
             left: lyricVisualizerBg.left + 2,
