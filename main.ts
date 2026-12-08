@@ -4,6 +4,8 @@ const midiDrumNoteMap: number[] = [36, 38, 42, 44, 45, 46, 47, 48, 49, 50, 57];
 const trackInstrumentMap: number[] = [34, 48, 52, 56, 57, 88, 90, -1];
 const lyricTicks: number[] = [943, 956, 968, 981, 994, 1007, 1134, 1147, 1160, 1172, 1211, 1223, 1249, 1262, 1338, 1351, 1364, 1376, 1389, 1402, 1415, 1443, 1453, 1465, 1542, 1555, 1567, 1580, 1593, 1606, 1631, 1644, 1657, 1669, 1682, 1733, 1797, 1810, 1822, 1835, 1848, 1861, 1873, 1886, 1912, 1988, 2001, 2013, 2026, 2052, 2064, 2077, 2115, 2122, 2128, 2135, 2141, 2160, 2179, 2217, 2224, 2230, 2236, 2243, 2262, 2281, 2319, 2326, 2332, 2338, 2345, 2370, 2383, 2408, 2434, 2447, 2472, 2523, 2530, 2536, 2542, 2549, 2568, 2587, 2625, 2632, 2638, 2644, 2651, 2676, 2689, 2727, 2733, 2740, 2746, 2753, 2778, 2791, 2842, 2855, 2880, 2969, 2982, 2995, 3007, 3020, 3071, 3084, 3097, 3173, 3186, 3199, 3211, 3224, 3237, 3275, 3288, 3301, 3326, 3339, 3352, 3377, 3390, 3402, 3415, 3428, 3441, 3453, 3479, 3492, 3504, 3581, 3594, 3606, 3619, 3632, 3645, 3683, 3696, 3708, 3734, 3772, 3836, 3848, 3861, 3887, 3899, 3912, 3925, 3950, 4014, 4027, 4040, 4052, 4065, 4091, 4103, 4116, 4154, 4161, 4167, 4173, 4180, 4199, 4218, 4256, 4263, 4269, 4275, 4282, 4301, 4320, 4358, 4365, 4371, 4377, 4384, 4409, 4422, 4447, 4473, 4486, 4511, 4562, 4569, 4575, 4581, 4588, 4607, 4626, 4664, 4670, 4677, 4683, 4690, 4715, 4728, 4766, 4772, 4779, 4785, 4792, 4817, 4830, 4881, 4893, 4919, 4970, 4976, 4983, 4989, 4995, 5015, 5034, 5072, 5078, 5085, 5091, 5097, 5116, 5136, 5174, 5180, 5187, 5193, 5199, 5225, 5238, 5263, 5289, 5301, 5327, 5378, 5384, 5390, 5397, 5403, 5422, 5441, 5480, 5486, 5492, 5499, 5505, 5531, 5543, 5582, 5588, 5594, 5601, 5607, 5633, 5645, 5696, 5709, 5735, 5811, 5913, 5932, 5951, 6015, 6117, 6136, 6155, 6232, 6238, 6244, 6251, 6257, 6270, 6276, 6282, 6289, 6295, 6321, 6340, 6359, 6435, 6442, 6448, 6455, 6461, 6474, 6480, 6486, 6493, 6499, 6525, 6544, 6563, 6639, 6652, 6665, 6678, 6690, 6741, 6754, 6779, 6843, 6856, 6869, 6881, 6894, 6907, 6945, 6958, 6971, 6996, 7009, 7022, 7047, 7060, 7073, 7085, 7098, 7111, 7124, 7149, 7162, 7187, 7251, 7264, 7276, 7289, 7302, 7315, 7353, 7366, 7378, 7404, 7442, 7506, 7519, 7531, 7544, 7557, 7570, 7582, 7595, 7621, 7697, 7710, 7722, 7735, 7761, 7773, 7786, 7824, 7831, 7837, 7844, 7850, 7869, 7888, 7926, 7933, 7939, 7945, 7952, 7971, 7990, 8028, 8035, 8041, 8047, 8054, 8079, 8092, 8118, 8143, 8156, 8181, 8232, 8239, 8245, 8251, 8258, 8277, 8296, 8334, 8341, 8347, 8353, 8360, 8385, 8398, 8436, 8442, 8449, 8455, 8462, 8487, 8500, 8551, 8564, 8589, 8640, 8646, 8653, 8659, 8665, 8685, 8704, 8742, 8748, 8755, 8761, 8767, 8787, 8806, 8844, 8850, 8857, 8863, 8869, 8895, 8908, 8933, 8959, 8971, 8997, 9048, 9054, 9061, 9067, 9073, 9092, 9112, 9150, 9156, 9162, 9169, 9175, 9201, 9213, 9252, 9258, 9264, 9271, 9277, 9303, 9315, 9366, 9379, 9405, 9456, 9462, 9468, 9475, 9481, 9500, 9519, 9558, 9564, 9570, 9577, 9583, 9602, 9621, 9659, 9666, 9672, 9679, 9685, 9710, 9723, 9749, 9774, 9787, 9812, 9863, 9870, 9876, 9882, 9889, 9908, 9927, 9965, 9972, 9978, 9984, 9991, 10016, 10029, 10067, 10074, 10080, 10086, 10093, 10118, 10131, 10182, 10195, 10220];
 const lyricTexts: string[] = ["We're ", "no ", "stran", "gers ", "to ", "love ", "/You ", "know ", "the ", "rules ", "and ", "so ", "do ", "I ", "/A ", "full ", "com", "mit", "ment's ", "what ", "I'm ", "think", "ing ", "of ", "/You ", "would", "n't ", "get ", "this ", "from ", "an", "y ", "oth", "er ", "guy\\ ", "I ", "just ", "wan", "na ", "tell ", "you ", "how ", "I'm ", "feel", "ing ", "/Got", "ta ", "make ", "you ", "un", "der", "stand\\ ", "Nev", "er ", "gon", "na ", "give ", "you ", "up/ ", "Nev", "er ", "gon", "na ", "let ", "you ", "down/ ", "Nev", "er ", "gon", "na ", "run ", "a", "round ", "and ", "de", "sert ", "you/ ", "Nev", "er ", "gon", "na ", "make ", "you ", "cry/ ", "Nev", "er ", "gon", "na ", "say ", "good", "bye/ ", "Nev", "er ", "gon", "na ", "tell ", "a ", "lie ", "and ", "hurt ", "you\\ ", "We've ", "know ", "each ", "oth", "er ", "for ", "so ", "long/ ", "Your ", "heart's ", "been ", "ach", "ing ", "but ", "you're ", "too ", "shy ", "to ", "say ", "it/ ", "In", "side ", "we ", "both ", "know ", "what's ", "been ", "go", "ing ", "on ", "/We ", "know ", "the ", "game ", "and ", "we're ", "gon", "na ", "play ", "it\\ ", "And ", "if ", "you ", "ask ", "me ", "how ", "I'm ", "feel", "ing/ ", "Don't ", "tell ", "me ", "you're ", "too ", "blind ", "to ", "see\\ ", "Nev", "er ", "gon", "na ", "give ", "you ", "up/ ", "Nev", "er ", "gon", "na ", "let ", "you ", "down/ ", "Nev", "er ", "gon", "na ", "run ", "a", "round ", "and ", "de", "sert ", "you/ ", "Nev", "er ", "gon", "na ", "make ", "you ", "cry/ ", "Nev", "er ", "gon", "na ", "say ", "good", "bye ", "/Nev", "er ", "gon", "na ", "tell ", "a ", "lie ", "and ", "hurt ", "you\\ ", "Nev", "er ", "gon", "na ", "give ", "you ", "up/ ", "Nev", "er ", "gon", "na ", "let ", "you ", "down/ ", "Nev", "er ", "gon", "na ", "run ", "a", "round ", "and ", "de", "sert ", "you/ ", "Nev", "er ", "gon", "na ", "make ", "you ", "cry/ ", "Nev", "er ", "gon", "na ", "say ", "good", "bye/ ", "Nev", "er ", "gon", "na ", "tell ", "a ", "lie ", "and ", "hurt ", "you\\ ", "(Ohh ", "give ", "you ", "up)/ ", "(Ohh ", "give ", "you ", "up)/ ", "Nev", "er ", "gon", "na ", "give, ", "nev", "er ", "gon", "na ", "give/ ", "(Give ", "you ", "up)/ ", "Nev", "er ", "gon", "na ", "give, ", "nev", "er ", "gon", "na ", "give/ ", "(Give ", "you ", "up)\\ ", "We've ", "know ", "each ", "oth", "er ", "for ", "so ", "long/ ", "Your ", "heart's ", "been ", "ach", "ing ", "but ", "you're ", "too ", "shy ", "to ", "say ", "it/ ", "In", "side ", "we ", "both ", "know ", "what's ", "been ", "go", "ing ", "on/ ", "We ", "know ", "the ", "game ", "and ", "we're ", "gon", "na ", "play ", "it\\ ", "I ", "just ", "wan", "na ", "tell ", "you ", "how ", "I'm ", "feel", "ing/ ", "Got", "ta ", "make ", "you ", "un", "der", "stand\\ ", "Nev", "er ", "gon", "na ", "give ", "you ", "up/ ", "Nev", "er ", "gon", "na ", "let ", "you ", "down/ ", "Nev", "er ", "gon", "na ", "run ", "a", "round ", "and ", "de", "sert ", "you/ ", "Nev", "er ", "gon", "na ", "make ", "you ", "cry/ ", "Nev", "er ", "gon", "na ", "say ", "good", "bye/ ", "Nev", "er ", "gon", "na ", "tell ", "a ", "lie ", "and ", "hurt ", "you\\ ", "Nev", "er ", "gon", "na ", "give ", "you ", "up/ ", "Nev", "er ", "gon", "na ", "let ", "you ", "down/ ", "Nev", "er ", "gon", "na ", "run ", "a", "round ", "and ", "de", "sert ", "you/ ", "Nev", "er ", "gon", "na ", "make ", "you ", "cry/ ", "Nev", "er ", "gon", "na ", "say ", "good", "bye/ ", "Nev", "er ", "gon", "na ", "tell ", "a ", "lie ", "and ", "hurt ", "you\\ ", "Nev", "er ", "gon", "na ", "give ", "you ", "up/ ", "Nev", "er ", "gon", "na ", "let ", "you ", "down/ ", "Nev", "er ", "gon", "na ", "run ", "a", "round ", "and ", "de", "sert ", "you/ ", "Nev", "er ", "gon", "na ", "make ", "you ", "cry/ ", "Nev", "er ", "gon", "na ", "say ", "good", "bye/ ", "Nev", "er ", "gon", "na ", "tell ", "a ", "lie ", "and ", "hurt ", "you "];
+const lyricVoices: number[] = [];
+const lyricVoiceNames: string[] = [];
 
 const title = "Never Gonna Give You Up\nRick Astley\nArranged by @Banana1242 on MuseScore\nInstrument file by Cyrus Yiu\nLyrics added by Cyrus Yiu";
 // arrangement from https://musescore.com/user/33272014/scores/6356612
@@ -18,6 +20,8 @@ const measureLineColor = 11;
 const allowedInstrumentColors = [2, 3, 4, 5, 6, 7, 8, 9, 10, 13, 14];
 const progressToPlayBackColor = 12;
 const progressPlayedBackColor = 2;
+// Names of the lyric voices and the lines between them, when there are several
+const lyricVoiceNameColor = 12;
 
 const SHOW_RENDER_STATS = true;
 // const SHOW_RENDER_STATS = false;
@@ -785,10 +789,18 @@ namespace SongVisualizer {
         protected _lyricIndexToLyricLine: number[] = [];
 
         protected _lyricProgressSprite: Sprite;
+        // Underlines the syllables coming up in the next lookaheadTicks
+        protected _lyricLookaheadSprite: Sprite;
+
+        // How far ahead to underline upcoming syllables (48 ticks is a second)
+        public lookaheadTicks = 96;
+        public lookaheadColor = 11;
 
         public constructor(public lastTick: number = 0) {
             this._lyricProgressSprite = sprites.create(image.create(scene.screenWidth(), 1), SpriteKind.Player);
             this._lyricProgressSprite.z = 1;
+            this._lyricLookaheadSprite = sprites.create(image.create(1, 1), SpriteKind.Player);
+            this._lyricLookaheadSprite.z = 1;
         }
 
         public get lyricTicks(): number[] {
@@ -807,8 +819,17 @@ namespace SongVisualizer {
 
         protected _recomputeLyricSyllables() {
             this._lyricSyllables = [];
+            // Some MIDI files have no spaces at all, not even between words, so
+            // separate every syllable then
+            let hasSpaces = false;
+            for (const text of this.lyricTexts) {
+                if (text.indexOf(" ") != -1) {
+                    hasSpaces = true;
+                    break;
+                }
+            }
             for (let i = 0; i < this.lyricTicks.length; i ++) {
-                const thisText = this.lyricTexts[i];
+                const thisText = hasSpaces ? this.lyricTexts[i] : this.lyricTexts[i] + " ";
                 const nextText = i < this.lyricTicks.length - 1 ? this.lyricTexts[i + 1] : "";
                 const thisTextNoSpace = thisText.replaceAll(" ", "");
                 const nextTextNoSpace = nextText.replaceAll(" ", "");
@@ -974,6 +995,23 @@ namespace SongVisualizer {
 
         public lineHeight = 10;
 
+        /**
+         * For short panels: put the current line in the middle of the bounds when the
+         * lines before and after it fit too; otherwise at the top, so the next line
+         * still shows below it.
+         */
+        public fitCenterYLine() {
+            // Lines only need room for their text, not the default lineHeight's margin
+            const textHeight = this.getTextHeight("A");
+            const lineSpacing = textHeight + 4;
+            this.lineHeight = textHeight;
+            if (this.bounds.bottom - this.bounds.top >= 2 * lineSpacing + this.lineHeight) {
+                this.centerYLine = Math.floor((this.bounds.top + this.bounds.bottom) / 2);
+            } else {
+                this.centerYLine = this.bounds.top + Math.ceil(this.lineHeight / 2);
+            }
+        }
+
         private isLineVisible(line: LyricLine, scrollRelY: number): boolean {
             const y = this.yForLine(line, scrollRelY);
             const halfHeight = this.lineHeight / 2;
@@ -993,9 +1031,23 @@ namespace SongVisualizer {
                 this.syllableSprites[key].setFlag(SpriteFlag.Invisible, this.invisible);
             }
             this._lyricProgressSprite.setFlag(SpriteFlag.Invisible, true);
+            this._lyricLookaheadSprite.setFlag(SpriteFlag.Invisible, this.invisible || this.lookaheadTicks <= 0);
             if (this.invisible) {
                 return;
             }
+
+            // The lookahead underlines are drawn on an image covering the bounds (plus
+            // room for the underline of the bottom line)
+            const lookaheadImageWidth = Math.max(1, this.bounds.right - this.bounds.left);
+            const lookaheadImageHeight = Math.max(1, this.bounds.bottom - this.bounds.top + 3);
+            if (this._lyricLookaheadSprite.image.width != lookaheadImageWidth ||
+                this._lyricLookaheadSprite.image.height != lookaheadImageHeight) {
+                this._lyricLookaheadSprite.setImage(image.create(lookaheadImageWidth, lookaheadImageHeight));
+            }
+            this._lyricLookaheadSprite.image.fill(0);
+            this._lyricLookaheadSprite.left = this.bounds.left;
+            this._lyricLookaheadSprite.top = this.bounds.top;
+            const lookaheadEnd = this.currentTick + this.lookaheadTicks;
 
 
             const lyricIndex = this.getLyricIndexAtTick(this.currentTick);
@@ -1092,6 +1144,26 @@ namespace SongVisualizer {
                         color = li < lineIndex ? this.pastLyricColor : this.futureLyricColor;
                     }
                     fancyText.setColor(sprite, color);
+
+                    // Underline syllables starting in the next lookaheadTicks, each as far
+                    // as the part of its time (until the next syllable) inside that window,
+                    // so the underlines sweep ahead with the song. They stop 1px short so
+                    // syllables within a word show apart.
+                    if (syllable.tick > this.currentTick && syllable.tick < lookaheadEnd) {
+                        const next = syllable.sourceIndex + 1;
+                        const endTick = next < this._lyricSyllables.length ? this._lyricSyllables[next].tick : this.lastTick;
+                        const inWindow = endTick > syllable.tick
+                            ? Math.min(1, (lookaheadEnd - syllable.tick) / (endTick - syllable.tick))
+                            : 1;
+                        const t = sprite.text[sprite.text.length - 1] == " " ? sprite.text.substr(0, sprite.text.length - 1) : sprite.text;
+                        const w = Math.round(inWindow * (this.getTextWidth(t) - 1));
+                        if (w > 0) {
+                            this._lyricLookaheadSprite.image.fillRect(
+                                sprite.left - this.bounds.left, sprite.bottom + 1 - this.bounds.top,
+                                w, 1, this.lookaheadColor
+                            );
+                        }
+                    }
                 }
             }
 
@@ -1145,8 +1217,37 @@ if (lyricTicks.length == 0) {
     lyricVisualizerTitleSprite.setText("No lyrics available");
 }
 
-const lyricVisualizer = new SongVisualizer.LyricVisualizer(visualizer.maxTick);
-lyricVisualizer.setLyrics(lyricTicks, lyricTexts);
+// lyricVoices gives each lyric's voice (an index into lyricVoiceNames) when lyrics
+// are sung at the same time; each voice gets its own panel, stacked vertically.
+// Empty (or not matching lyricTicks) means a single voice.
+let lyricVoiceCount = 1;
+const useLyricVoices = lyricVoices.length > 0 && lyricVoices.length == lyricTicks.length;
+if (useLyricVoices) {
+    for (const voice of lyricVoices) {
+        lyricVoiceCount = Math.max(lyricVoiceCount, voice + 1);
+    }
+}
+const lyricVisualizers: SongVisualizer.LyricVisualizer[] = [];
+const lyricVoiceNameSprites: fancyText.TextSprite[] = [];
+for (let voice = 0; voice < lyricVoiceCount; voice++) {
+    const voiceTicks: number[] = [];
+    const voiceTexts: string[] = [];
+    for (let i = 0; i < lyricTicks.length; i++) {
+        if (!useLyricVoices || lyricVoices[i] == voice) {
+            voiceTicks.push(lyricTicks[i]);
+            voiceTexts.push(lyricTexts[i]);
+        }
+    }
+    const voiceVisualizer = new SongVisualizer.LyricVisualizer(visualizer.maxTick);
+    voiceVisualizer.setLyrics(voiceTicks, voiceTexts);
+    lyricVisualizers.push(voiceVisualizer);
+    if (lyricVoiceCount > 1) {
+        const name = voice < lyricVoiceNames.length ? lyricVoiceNames[voice] : `Voice ${voice + 1}`;
+        const nameSprite = fancyText.create(name);
+        fancyText.setColor(nameSprite, lyricVoiceNameColor);
+        lyricVoiceNameSprites.push(nameSprite);
+    }
+}
 
 // visualizer.noteStretch = 0.5;
 visualizer.play();
@@ -1214,12 +1315,19 @@ game.onUpdate(() => {
         `K: ${renderStats.notesVisibleOnKeyboard} (${renderStats.notesOnKeyboard})`
     );
     renderStatsSprite.bottom = 210;
-    // Update lyric visualizer
-    lyricVisualizer.currentTick = visualizer.currentTick;
+    // Update lyric visualizers
+    const lyricsTop = pushInstrMenuDownTo + 2 + 2 + lyricVisualizerTitleSprite.height + 2;
+    const lyricsBottom = pushInstrMenuDownTo + 2 + height;
+    const lyricPanelHeight = (lyricsBottom - lyricsTop) / lyricVisualizers.length;
     // Update lyric bounds as required
     if (lyricVisualizerBg.image.width != width || lyricVisualizerBg.image.height != height) {
         lyricVisualizerBg.setImage(image.create(width, height));
         lyricVisualizerBg.image.fillRect(0, 0, width, height, 15);
+        // Lines between the voices' panels
+        for (let voice = 1; voice < lyricVisualizers.length; voice++) {
+            const y = Math.floor(lyricsTop + voice * lyricPanelHeight) - (pushInstrMenuDownTo + 2);
+            lyricVisualizerBg.image.drawLine(2, y, width - 3, y, lyricVoiceNameColor);
+        }
     }
     lyricVisualizerBg.left = 2;
     lyricVisualizerBg.top = pushInstrMenuDownTo + 2;
@@ -1227,14 +1335,34 @@ game.onUpdate(() => {
     lyricVisualizerTitleSprite.left = 4;
     lyricVisualizerTitleSprite.top = lyricVisualizerBg.top + 2
     lyricVisualizerTitleSprite.setFlag(SpriteFlag.Invisible, !showLyrics);
-    lyricVisualizer.bounds = {
-        left: lyricVisualizerBg.left + 2,
-        top: lyricVisualizerTitleSprite.bottom + 2,
-        right: lyricVisualizerBg.left + width,
-        bottom: lyricVisualizerBg.top + height
-    };
-    // Lyric visualizer render to a bunch of text sprites on screen
-    lyricVisualizer.invisible = !showLyrics;
-    lyricVisualizer.update();
+    for (let voice = 0; voice < lyricVisualizers.length; voice++) {
+        const voiceVisualizer = lyricVisualizers[voice];
+        voiceVisualizer.currentTick = visualizer.currentTick;
+        let top = Math.floor(lyricsTop + voice * lyricPanelHeight);
+        let bottom = Math.floor(lyricsTop + (voice + 1) * lyricPanelHeight);
+        if (lyricVisualizers.length > 1) {
+            // Name the voice at the top of its panel, with its lyrics below, ending a
+            // pixel early so underlines of the bottom line stay off the separator
+            const nameSprite = lyricVoiceNameSprites[voice];
+            nameSprite.left = 4;
+            nameSprite.top = top + 1;
+            nameSprite.setFlag(SpriteFlag.Invisible, !showLyrics);
+            top = nameSprite.bottom;
+            bottom -= 1;
+        }
+        voiceVisualizer.bounds = {
+            left: lyricVisualizerBg.left + 2,
+            top: top,
+            right: lyricVisualizerBg.left + width,
+            bottom: bottom
+        };
+        if (lyricVisualizers.length > 1) {
+            // Short panels show the current and next lines instead of only the current
+            voiceVisualizer.fitCenterYLine();
+        }
+        // Lyric visualizer render to a bunch of text sprites on screen
+        voiceVisualizer.invisible = !showLyrics;
+        voiceVisualizer.update();
+    }
 });
 
