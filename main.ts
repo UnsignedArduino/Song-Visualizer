@@ -987,6 +987,23 @@ namespace SongVisualizer {
 
         public lineHeight = 10;
 
+        /**
+         * For short panels: put the current line in the middle of the bounds when the
+         * lines before and after it fit too; otherwise at the top, so the next line
+         * still shows below it.
+         */
+        public fitCenterYLine() {
+            // Lines only need room for their text, not the default lineHeight's margin
+            const textHeight = this.getTextHeight("A");
+            const lineSpacing = textHeight + 4;
+            this.lineHeight = textHeight;
+            if (this.bounds.bottom - this.bounds.top >= 2 * lineSpacing + this.lineHeight) {
+                this.centerYLine = Math.floor((this.bounds.top + this.bounds.bottom) / 2);
+            } else {
+                this.centerYLine = this.bounds.top + Math.ceil(this.lineHeight / 2);
+            }
+        }
+
         private isLineVisible(line: LyricLine, scrollRelY: number): boolean {
             const y = this.yForLine(line, scrollRelY);
             const halfHeight = this.lineHeight / 2;
@@ -1282,13 +1299,12 @@ game.onUpdate(() => {
         let top = Math.floor(lyricsTop + voice * lyricPanelHeight);
         const bottom = Math.floor(lyricsTop + (voice + 1) * lyricPanelHeight);
         if (lyricVisualizers.length > 1) {
-            // Name the voice at the top of its panel and center its lyrics below
+            // Name the voice at the top of its panel, with its lyrics below
             const nameSprite = lyricVoiceNameSprites[voice];
             nameSprite.left = 4;
             nameSprite.top = top + 1;
             nameSprite.setFlag(SpriteFlag.Invisible, !showLyrics);
             top = nameSprite.bottom + 1;
-            voiceVisualizer.centerYLine = Math.floor((top + bottom) / 2);
         }
         voiceVisualizer.bounds = {
             left: lyricVisualizerBg.left + 2,
@@ -1296,6 +1312,10 @@ game.onUpdate(() => {
             right: lyricVisualizerBg.left + width,
             bottom: bottom
         };
+        if (lyricVisualizers.length > 1) {
+            // Short panels show the current and next lines instead of only the current
+            voiceVisualizer.fitCenterYLine();
+        }
         // Lyric visualizer render to a bunch of text sprites on screen
         voiceVisualizer.invisible = !showLyrics;
         voiceVisualizer.update();
