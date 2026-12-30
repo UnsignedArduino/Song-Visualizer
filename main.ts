@@ -186,7 +186,9 @@ namespace SongVisualizer {
         notesVisibleOnKeyboard: number;
     }
 
-    interface RenderableNote {
+    // These are classes instead of interfaces with { } objects, as on hardware a { }
+    // object stores its own list of keys and takes about 4 times the RAM
+    class RenderableNote {
         left: number;
         top: number;
         width: number;
@@ -203,7 +205,9 @@ namespace SongVisualizer {
         public midiDrumNoteMap: number[];
         public trackInstrumentMap: number[];
 
-        protected sequencer: music.sequencer._SimulatorSequencer;
+        // Only one of these is set: _SimulatorSequencer does nothing on hardware
+        protected simSequencer: music.sequencer._SimulatorSequencer;
+        protected hardwareSequencer: music.sequencer.Sequencer;
         protected songObj: music.sequencer.Song;
         // always 128 long
         protected keyStates: number[] = [];
@@ -214,8 +218,10 @@ namespace SongVisualizer {
         private _notesToRender: RenderableNote[] = [];
         private _renderNoteIdx: number = 0;
         public tracksToHighlight: number[] = [];
-        // for track iteration
-        private _lastTrackPos: number[] = []
+        // Where each track's scan starts: the buffer offset of its first note that
+        // hasn't gone off the bottom of the screen yet
+        private _trackScanOffsets: number[] = [];
+        private _lastScanTick: number = 0;
 
         private _whiteKeyImage: Image = img`
         f f f f
@@ -278,15 +284,19 @@ namespace SongVisualizer {
         private _panX: number = 0;
 
         public constructor(protected canvas: Image, protected songBuffer: Buffer) {
-            this.sequencer = new music.sequencer._SimulatorSequencer();
             this.songObj = music.createSong(songHex) as music.sequencer.Song;
+            if (control.deviceDalVersion() === "sim") {
+                this.simSequencer = new music.sequencer._SimulatorSequencer();
+            } else {
+                this.hardwareSequencer = new music.sequencer.Sequencer(this.songObj);
+            }
             // Extra info
             this.midiDrumNoteMap = [];
             this.trackInstrumentMap = [];
             this.allowedInstrumentColors = [9];
             // Track helpers
             for (let i = 0; i < this.songObj.tracks.length; i++) {
-                this._lastTrackPos.push(0);
+                this._trackScanOffsets.push(this.songObj.tracks[i].noteEventStart + 2);
                 this._noteCountsOnTracks.push(0);
             }
             // Key rendering
@@ -304,22 +314,23 @@ namespace SongVisualizer {
 
         public preallocateRenderableNotes(amount: number) {
             while (this._notesToRender.length < amount) {
-                this._notesToRender.push({
-                    left: 0,
-                    top: 0,
-                    width: 0,
-                    height: 0,
-                    color: 0,
-                    highlight: false,
-                    trackIdx: 0,
-                    note: 0,
-                    active: false
-                })
+                this._notesToRender.push(new RenderableNote());
             }
         }
 
+        private nextRenderableNote(): RenderableNote {
+            if (this._renderNoteIdx == this._notesToRender.length) {
+                this._notesToRender.push(new RenderableNote());
+            }
+            return this._notesToRender[this._renderNoteIdx++];
+        }
+
         public play() {
-            this.sequencer.play(this.songBuffer, false);
+            if (this.hardwareSequencer) {
+                this.hardwareSequencer.start(false);
+            } else {
+                this.simSequencer.play(this.songBuffer, false);
+            }
         }
 
         public get octaveLineColor(): number { return this._octaveLineColor; }
@@ -398,6 +409,7 @@ namespace SongVisualizer {
             this.renderHorizontalMeasureLines();
 
             this._renderNoteIdx = 0;
+            this.resetTrackScansIfRewound();
             this.prepareMelodicTracks();
             this.prepareDrumTracks();
             stats.noteRenderablePoolSize = this._notesToRender.length;
@@ -456,7 +468,7 @@ namespace SongVisualizer {
         }
 
         protected renderHorizontalBeatLines() {
-            for (let beatY = (this.sequencer.currentTick() % this.songObj.ticksPerBeat) * this.noteStretch;
+            for (let beatY = (this.currentTick % this.songObj.ticksPerBeat) * this.noteStretch;
                 beatY < this.canvas.height;
                 beatY += this.songObj.ticksPerBeat * this.noteStretch) {
                 this.canvas.drawLine(0, beatY, this.canvas.width, beatY, this.beatLineColor);
@@ -465,15 +477,26 @@ namespace SongVisualizer {
 
         protected renderHorizontalMeasureLines() {
             const ticksPerMeasure = this.songObj.ticksPerBeat * this.songObj.beatsPerMeasure;
-            for (let beatY = (this.sequencer.currentTick() % ticksPerMeasure) * this.noteStretch;
+            for (let beatY = (this.currentTick % ticksPerMeasure) * this.noteStretch;
                 beatY < this.canvas.height;
                 beatY += ticksPerMeasure * this.noteStretch) {
                 this.canvas.drawLine(0, beatY, this.canvas.width, beatY, this.measureLineColor);
             }
         }
 
+        // Notes that went off the screen only come back if the song goes backwards
+        protected resetTrackScansIfRewound() {
+            const currentTick = this.currentTick;
+            if (currentTick < this._lastScanTick) {
+                for (let i = 0; i < this.songObj.tracks.length; i++) {
+                    this._trackScanOffsets[i] = this.songObj.tracks[i].noteEventStart + 2;
+                }
+            }
+            this._lastScanTick = currentTick;
+        }
+
         protected prepareMelodicTracks() {
-            const currentTick = this.sequencer.currentTick();
+            const currentTick = this.currentTick;
             for (let trackIdx = 0; trackIdx < this.songObj.tracks.length; trackIdx++) {
                 const track = this.songObj.tracks[trackIdx] as music.sequencer.MelodicTrack;
                 if (!track.isMelodicTrack) {
@@ -481,22 +504,25 @@ namespace SongVisualizer {
                 }
                 // Thank you @AqeeAqee
                 // https://github.com/AqeeAqee/arcade-karaoke/blob/master/Karaoke.ts#L375
-                const tempNote = new music.sequencer.NoteEvent(track.buf, track.noteEventStart + 2);
-                let noteDisplayed = false;
-                for (let i = this._lastTrackPos[trackIdx]; tempNote.offset < track.offset + track.byteLength; tempNote.offset += tempNote.byteLength, i++) {
+                const tempNote = new music.sequencer.NoteEvent(track.buf, this._trackScanOffsets[trackIdx]);
+                const trackEnd = track.offset + track.byteLength;
+                // Whether every note so far has gone off the bottom. A long note can outlast
+                // ones after it, so the next scan can't start past the first one still here.
+                let allPast = true;
+                for (; tempNote.offset < trackEnd; tempNote.offset += tempNote.byteLength) {
                     const height = Math.max(Math.ceil(tempNote.endTick - tempNote.startTick) * this.noteStretch - 1, 1);
                     const bottom = this.keyTop - ((tempNote.startTick - currentTick) * this.noteStretch);
                     const top = bottom - height;
                     if (top > this.canvas.height) {
                         continue;
                     }
+                    if (allPast) {
+                        this._trackScanOffsets[trackIdx] = tempNote.offset;
+                        allPast = false;
+                    }
                     if (bottom < 0) {
                         break;
                     }
-                    if (!noteDisplayed) {
-                        this._lastTrackPos[trackIdx] = i;
-                    }
-                    noteDisplayed = true;
                     const active = tempNote.startTick <= currentTick && currentTick <= tempNote.endTick;
                     for (let j = 0; j < tempNote.polyphony; j++) {
                         const note = tempNote.getNote(j, track.instrument.octave) + 23;
@@ -505,30 +531,26 @@ namespace SongVisualizer {
                         const color = this._trackColors[trackIdx];
                         const highlight = this.tracksToHighlight.indexOf(trackIdx) != -1;
                         const left = this._keyLefts[note] + (isBlack ? 0 : 1);
-                        if (this._renderNoteIdx < this._notesToRender.length) {
-                            const reusedNote = this._notesToRender[this._renderNoteIdx];
-                            reusedNote.left = left;
-                            reusedNote.top = top;
-                            reusedNote.width = width;
-                            reusedNote.height = height;
-                            reusedNote.color = color;
-                            reusedNote.highlight = highlight;
-                            reusedNote.trackIdx = trackIdx;
-                            reusedNote.note = note;
-                            reusedNote.active = active;
-                            this._renderNoteIdx++;
-                        } else {
-                            this._notesToRender.push({
-                                left, top, width, height, color, highlight, trackIdx, note, active
-                            });
-                        }
+                        const reusedNote = this.nextRenderableNote();
+                        reusedNote.left = left;
+                        reusedNote.top = top;
+                        reusedNote.width = width;
+                        reusedNote.height = height;
+                        reusedNote.color = color;
+                        reusedNote.highlight = highlight;
+                        reusedNote.trackIdx = trackIdx;
+                        reusedNote.note = note;
+                        reusedNote.active = active;
                     }
+                }
+                if (allPast) {
+                    this._trackScanOffsets[trackIdx] = trackEnd;
                 }
             }
         }
 
         protected prepareDrumTracks() {
-            const currentTick = this.sequencer.currentTick();
+            const currentTick = this.currentTick;
             for (let trackIdx = 0; trackIdx < this.songObj.tracks.length; trackIdx++) {
                 const track = this.songObj.tracks[trackIdx] as music.sequencer.DrumTrack;
                 if (track.isMelodicTrack) {
@@ -536,22 +558,25 @@ namespace SongVisualizer {
                 }
                 // Thank you @AqeeAqee
                 // https://github.com/AqeeAqee/arcade-karaoke/blob/master/Karaoke.ts#L375
-                const tempNote = new music.sequencer.NoteEvent(track.buf, track.noteEventStart + 2);
-                let noteDisplayed = false;
-                for (let i = this._lastTrackPos[trackIdx]; tempNote.offset < track.offset + track.byteLength; tempNote.offset += tempNote.byteLength, i++) {
+                const tempNote = new music.sequencer.NoteEvent(track.buf, this._trackScanOffsets[trackIdx]);
+                const trackEnd = track.offset + track.byteLength;
+                // Whether every note so far has gone off the bottom. A long note can outlast
+                // ones after it, so the next scan can't start past the first one still here.
+                let allPast = true;
+                for (; tempNote.offset < trackEnd; tempNote.offset += tempNote.byteLength) {
                     const height = Math.max(Math.ceil(tempNote.endTick - tempNote.startTick) * this.noteStretch - 1, 1);
                     const bottom = this.keyTop - ((tempNote.startTick - currentTick) * this.noteStretch);
                     const top = bottom - height;
                     if (top > this.canvas.height) {
                         continue;
                     }
+                    if (allPast) {
+                        this._trackScanOffsets[trackIdx] = tempNote.offset;
+                        allPast = false;
+                    }
                     if (bottom < 0) {
                         break;
                     }
-                    if (!noteDisplayed) {
-                        this._lastTrackPos[trackIdx] = i;
-                    }
-                    noteDisplayed = true;
                     const active = tempNote.startTick <= currentTick && currentTick <= tempNote.endTick;
                     for (let j = 0; j < tempNote.polyphony; j++) {
                         let note = tempNote.getNote(j);
@@ -564,24 +589,20 @@ namespace SongVisualizer {
                         const color = this._trackColors[trackIdx];
                         const highlight = this.tracksToHighlight.indexOf(trackIdx) != -1;
                         const left = this._keyLefts[note] + (isBlack ? 0 : 1);
-                        if (this._renderNoteIdx < this._notesToRender.length) {
-                            const reusedNote = this._notesToRender[this._renderNoteIdx];
-                            reusedNote.left = left;
-                            reusedNote.top = top;
-                            reusedNote.width = width;
-                            reusedNote.height = height;
-                            reusedNote.color = color;
-                            reusedNote.highlight = highlight;
-                            reusedNote.trackIdx = trackIdx;
-                            reusedNote.note = note;
-                            reusedNote.active = active;
-                            this._renderNoteIdx++;
-                        } else {
-                            this._notesToRender.push({
-                                left, top, width, height, color, highlight, trackIdx, note, active
-                            });
-                        }
+                        const reusedNote = this.nextRenderableNote();
+                        reusedNote.left = left;
+                        reusedNote.top = top;
+                        reusedNote.width = width;
+                        reusedNote.height = height;
+                        reusedNote.color = color;
+                        reusedNote.highlight = highlight;
+                        reusedNote.trackIdx = trackIdx;
+                        reusedNote.note = note;
+                        reusedNote.active = active;
                     }
+                }
+                if (allPast) {
+                    this._trackScanOffsets[trackIdx] = trackEnd;
                 }
             }
         }
@@ -652,7 +673,9 @@ namespace SongVisualizer {
         }
 
         public get currentTick(): number {
-            return this.sequencer.currentTick();
+            return this.hardwareSequencer
+                ? this.hardwareSequencer.currentTick
+                : this.simSequencer.currentTick();
         }
 
         public get maxTick(): number {
@@ -794,18 +817,20 @@ namespace SongVisualizer {
         right: number;
     }
 
-    interface LyricSyllable {
-        text: string;
-        tick: number;
-        sourceIndex: number;
-        afterThisBreak: boolean;
-        afterThisExtraBreak: boolean;
+    class LyricSyllable {
+        constructor(
+            public text: string,
+            public tick: number,
+            public sourceIndex: number,
+            public afterThisBreak: boolean,
+            public afterThisExtraBreak: boolean
+        ) { }
     }
 
-    interface LyricLine {
-        syllables: LyricSyllable[];
-        height: number;
-        relY: number;
+    class LyricLine {
+        public height: number = 0;
+        public relY: number = 0;
+        constructor(public syllables: LyricSyllable[]) { }
     }
 
     export class LyricVisualizer {
@@ -886,13 +911,15 @@ namespace SongVisualizer {
                 afterThisExtraBreak = afterThisExtraBreak || (nextTextNoSpace[0] == "\\");
                 // extra break always means regular break as well
                 afterThisBreak = afterThisBreak || afterThisExtraBreak;
-                this._lyricSyllables.push({
-                    text: thisText.replaceAll("/", "").replaceAll("\\", ""),
-                    tick: this.lyricTicks[i],
-                    sourceIndex: i,
+                // Without breaks to remove, share the original string instead of copying it
+                const hasBreakChars = thisText.indexOf("/") != -1 || thisText.indexOf("\\") != -1;
+                this._lyricSyllables.push(new LyricSyllable(
+                    hasBreakChars ? thisText.replaceAll("/", "").replaceAll("\\", "") : thisText,
+                    this.lyricTicks[i],
+                    i,
                     afterThisBreak,
                     afterThisExtraBreak
-                });
+                ));
             }
         }
 
@@ -927,29 +954,23 @@ namespace SongVisualizer {
             this._lyricLines = [];
             this._lyricIndexToLyricLine = [];
             const maxWidth = this.bounds.right - this.bounds.left;
-            let currentLine: LyricLine = { syllables: [], height: 0, relY: 0 };
+            let currentLine = new LyricLine([]);
             let currentLineWidth = 0;
             // First part, wrap syllables into lines
             for (let i = 0; i < this._lyricSyllables.length; i++) {
-                const prevSyllable: LyricSyllable = i > 0 ? this._lyricSyllables[i - 1] : {
-                    text: "",
-                    tick: -1,
-                    sourceIndex: -1,
-                    afterThisBreak: false,
-                    afterThisExtraBreak: false
-                };
+                const prevBreaks = i > 0 && this._lyricSyllables[i - 1].afterThisBreak;
                 const syllable = this._lyricSyllables[i];
                 const textWidth = this.getTextWidth(syllable.text);
                 // does it fit in the same line and previous syllable doesn't need to break?
                 const fits = currentLineWidth + textWidth <= maxWidth;
-                if (fits && !prevSyllable.afterThisBreak) {
+                if (fits && !prevBreaks) {
                     // push onto same line
                     currentLine.syllables.push(syllable);
                     currentLineWidth += textWidth;
                 } else {
                     // new line needed
                     this._lyricLines.push(currentLine);
-                    currentLine = { syllables: [syllable], height: 0, relY: 0 };
+                    currentLine = new LyricLine([syllable]);
                     currentLineWidth = textWidth;
                 }
                 this._lyricIndexToLyricLine.push(this._lyricLines.length);
@@ -1275,12 +1296,17 @@ if (useLyricVoices) {
 const lyricVisualizers: SongVisualizer.LyricVisualizer[] = [];
 const lyricVoiceNameSprites: fancyText.TextSprite[] = [];
 for (let voice = 0; voice < lyricVoiceCount; voice++) {
-    const voiceTicks: number[] = [];
-    const voiceTexts: string[] = [];
-    for (let i = 0; i < lyricTicks.length; i++) {
-        if (!useLyricVoices || lyricVoices[i] == voice) {
-            voiceTicks.push(lyricTicks[i]);
-            voiceTexts.push(lyricTexts[i]);
+    // A single voice can share the original arrays
+    let voiceTicks = lyricTicks;
+    let voiceTexts = lyricTexts;
+    if (lyricVoiceCount > 1) {
+        voiceTicks = [];
+        voiceTexts = [];
+        for (let i = 0; i < lyricTicks.length; i++) {
+            if (lyricVoices[i] == voice) {
+                voiceTicks.push(lyricTicks[i]);
+                voiceTexts.push(lyricTexts[i]);
+            }
         }
     }
     const voiceVisualizer = new SongVisualizer.LyricVisualizer(visualizer.maxTick);
@@ -1317,6 +1343,17 @@ function updateShowing() {
     }
 
     showLyrics = showSomething == 2;
+}
+
+// Bytes free at the last garbage collection, -1 in the simulator
+let freeRam = -1;
+if (SHOW_RENDER_STATS) {
+    game.onUpdateInterval(1000, () => {
+        const gcStats = control.gcStats();
+        if (gcStats) {
+            freeRam = gcStats.lastFreeBytes;
+        }
+    });
 }
 
 function formatTime(totalSecs: number): string {
@@ -1358,7 +1395,8 @@ game.onUpdate(() => {
         renderStatsSprite,
         `T: ${visualizer.currentTick} / ${visualizer.maxTick}\n` +
         `S: ${renderStats.notesOnScreen} (${renderStats.noteRenderablePoolSize})\n` +
-        `K: ${renderStats.notesVisibleOnKeyboard} (${renderStats.notesOnKeyboard})`
+        `K: ${renderStats.notesVisibleOnKeyboard} (${renderStats.notesOnKeyboard})` +
+        (freeRam >= 0 ? `\nM: ${freeRam}` : "")
     );
     renderStatsSprite.bottom = visualizer.keyTop - 2;
     renderStatsSprite.setFlag(SpriteFlag.Invisible, !SHOW_RENDER_STATS || (isShortScreen && showSomething != 0));
@@ -1367,7 +1405,12 @@ game.onUpdate(() => {
     const lyricsBottom = pushInstrMenuDownTo + 2 + height;
     const lyricPanelHeight = (lyricsBottom - lyricsTop) / lyricVisualizers.length;
     // Update lyric bounds as required
-    if (lyricVisualizerBg.image.width != width || lyricVisualizerBg.image.height != height) {
+    // The background is nearly a whole screen's worth of RAM, so only keep it while shown
+    if (!showLyrics) {
+        if (lyricVisualizerBg.image.width != 1) {
+            lyricVisualizerBg.setImage(image.create(1, 1));
+        }
+    } else if (lyricVisualizerBg.image.width != width || lyricVisualizerBg.image.height != height) {
         lyricVisualizerBg.setImage(image.create(width, height));
         lyricVisualizerBg.image.fillRect(0, 0, width, height, 15);
         // Lines between the voices' panels
